@@ -1,0 +1,1150 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Platinum Balikpapan — 3D Venue, Lighting & Banquet Studio</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #0f172a; color: #f8fafc; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; font-size: 12px;
+    }
+    header {
+      min-height: 48px; background: #020617; border-bottom: 1px solid #1e293b;
+      display: flex; align-items: center; justify-content: space-between; padding: 5px 12px; gap: 8px; flex-wrap: wrap; z-index: 30;
+    }
+    .brand { display: flex; align-items: center; gap: 8px; }
+    .badge {
+      width: 30px; height: 30px; border-radius: 7px; background: linear-gradient(135deg, #d97706, #92400e);
+      display: flex; align-items: center; justify-content: center; font-weight: 800; color: #fff; font-size: 12px;
+    }
+    .brand h1 { font-size: 13px; font-weight: 700; line-height: 1.1; }
+    .brand span { font-size: 10px; color: #94a3b8; display: block; }
+    .view-sw { display: flex; background: #0f172a; padding: 2px; border-radius: 7px; border: 1px solid #334155; gap: 2px; }
+    .vbtn { background: transparent; border: none; color: #94a3b8; padding: 4px 10px; border-radius: 5px; font-weight: 600; font-size: 11px; cursor: pointer; }
+    .vbtn.active { background: #d97706; color: #fff; }
+    .btn {
+      background: #1e293b; border: 1px solid #334155; color: #e2e8f0; padding: 4px 8px; border-radius: 5px;
+      font-size: 11px; font-weight: 600; cursor: pointer; white-space: nowrap;
+    }
+    .btn:hover { background: #334155; color: #fff; }
+    .btn-pri { background: #d97706; border-color: #b45309; color: #fff; }
+    .btn-em { background: #059669; border-color: #047857; color: #fff; }
+    .btn-del { background: #991b1b; border-color: #7f1d1d; color: #fecaca; }
+    select, input[type="text"], input[type="number"] {
+      background: #1e293b; border: 1px solid #334155; color: #f8fafc; padding: 4px 6px; border-radius: 5px; font-size: 11px; outline: none; width: 100%;
+    }
+    .workspace { flex: 1; display: flex; overflow: hidden; position: relative; }
+    .side-l, .side-r {
+      width: 275px; background: #020617; display: flex; flex-direction: column; overflow-y: auto; padding: 8px; gap: 8px; flex-shrink: 0;
+    }
+    .side-l { border-right: 1px solid #1e293b; }
+    .side-r { border-left: 1px solid #1e293b; }
+    .sec { background: #0f172a; border: 1px solid #1e293b; border-radius: 7px; padding: 8px; }
+    .sec-t { font-size: 10.5px; font-weight: 700; text-transform: uppercase; color: #fbbf24; margin-bottom: 6px; letter-spacing: 0.04em; }
+    .vtabs { display: flex; gap: 4px; margin-bottom: 5px; }
+    .vtab { flex: 1; padding: 4px; font-size: 10.5px; font-weight: 700; background: #1e293b; border: 1px solid #334155; color: #94a3b8; border-radius: 4px; cursor: pointer; }
+    .vtab.active { background: #b45309; color: #fff; border-color: #d97706; }
+    .vgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; max-height: 140px; overflow-y: auto; }
+    .vchip { background: #1e293b; border: 1px solid #334155; color: #e2e8f0; padding: 4px 5px; border-radius: 4px; font-size: 10.5px; text-align: left; cursor: pointer; }
+    .vchip.active { background: #78350f; border-color: #fbbf24; color: #fef3c7; font-weight: 700; }
+    .vchip small { display: block; font-size: 9px; color: #94a3b8; }
+    .pbtn { width: 100%; text-align: left; background: #1e293b; border: 1px solid #334155; color: #f8fafc; padding: 5px 7px; border-radius: 5px; margin-bottom: 4px; cursor: pointer; }
+    .pbtn strong { display: block; font-size: 10.5px; color: #fbbf24; }
+    .pbtn span { font-size: 9.5px; color: #94a3b8; }
+    .fgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+    .fitem { background: #1e293b; border: 1px solid #334155; border-radius: 5px; padding: 5px 3px; cursor: pointer; text-align: center; }
+    .fitem:hover { border-color: #38bdf8; }
+    .fitem.lgt { border-color: #4c1d95; background: #1e1b4b; }
+    .fitem.bnd { border-color: #065f46; background: #022c22; }
+    .fitem .ic { font-size: 14px; }
+    .fitem .nm { font-size: 10px; font-weight: 600; }
+    .fitem .dm { font-size: 9px; color: #94a3b8; }
+    .viewport { flex: 1; display: flex; position: relative; background: #090d16; overflow: hidden; }
+    .pane { flex: 1; position: relative; height: 100%; overflow: hidden; }
+    .pane-2d { border-right: 1px solid #1e293b; background: #0b1120; display: flex; align-items: center; justify-content: center; touch-action: none; }
+    .pane-3d { background: #050811; touch-action: none; }
+    .hidden { display: none !important; }
+    #canvas2d { background: #111827; box-shadow: 0 8px 25px rgba(0,0,0,0.6); cursor: grab; touch-action: none; }
+    .ovbar { position: absolute; top: 8px; left: 8px; right: 8px; display: flex; justify-content: space-between; pointer-events: none; z-index: 10; gap: 5px; flex-wrap: wrap; }
+    .ovgrp { display: flex; gap: 4px; background: rgba(2,6,23,0.88); padding: 4px 7px; border-radius: 6px; border: 1px solid #334155; pointer-events: auto; align-items: center; flex-wrap: wrap; }
+    .bpax { background: #d97706; color: #fff; padding: 1px 6px; border-radius: 4px; font-weight: 700; font-size: 10.5px; }
+    .swrow { display: flex; gap: 3px; flex-wrap: wrap; margin-top: 3px; }
+    .swbtn { flex: 1; min-width: 42px; padding: 4px 2px; border-radius: 4px; border: 2px solid #334155; cursor: pointer; font-size: 10px; font-weight: 700; text-align: center; }
+    .swbtn.active { border-color: #fbbf24; }
+    .frow { display: flex; flex-direction: column; gap: 2px; margin-bottom: 6px; }
+    .frow label { font-size: 10px; color: #94a3b8; font-weight: 600; }
+    .chk { display: flex; align-items: center; justify-content: space-between; font-size: 10.5px; color: #e2e8f0; padding: 2px 0; cursor: pointer; }
+    .g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+    .g3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px; }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; text-align: center; }
+    .scard { background: #1e293b; padding: 4px; border-radius: 5px; border: 1px solid #334155; }
+    .scard .num { font-size: 13px; font-weight: 800; color: #fbbf24; }
+    .scard .lbl { font-size: 9px; color: #94a3b8; }
+    .amsum { margin-top: 5px; padding-top: 5px; border-top: 1px solid #1e293b; font-size: 10px; color: #cbd5e1; }
+    .mnav { display: none; background: #020617; border-top: 1px solid #1e293b; padding: 5px; gap: 5px; z-index: 40; }
+    .mnav button { flex: 1; padding: 7px 4px; background: #1e293b; border: 1px solid #334155; color: #f8fafc; border-radius: 5px; font-size: 11px; font-weight: 700; }
+    .mnav button.atab { background: #d97706; border-color: #fbbf24; }
+    @media (max-width: 900px) {
+      .mnav { display: flex; }
+      .side-l, .side-r { position: absolute; top: 0; bottom: 0; width: 85%; max-width: 310px; z-index: 25; transition: transform 0.2s; }
+      .side-l { left: 0; transform: translateX(-105%); }
+      .side-l.open { transform: translateX(0); }
+      .side-r { right: 0; transform: translateX(105%); }
+      .side-r.open { transform: translateX(0); }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="badge">PHB</div>
+      <div>
+        <h1>Platinum 3D Venue, Lighting & Banquet Studio</h1>
+        <span>Convention Hall 1–3 & Rhodium 1–12 • Balikpapan</span>
+      </div>
+    </div>
+    <div class="view-sw">
+      <button class="vbtn" id="btnMode2D" onclick="setViewMode('2d')">2D Denah</button>
+      <button class="vbtn active" id="btnModeSplit" onclick="setViewMode('split')">Split</button>
+      <button class="vbtn" id="btnMode3D" onclick="setViewMode('3d')">3D Render</button>
+    </div>
+    <div style="display:flex; gap:4px;">
+      <button class="btn" onclick="exportJSON()">💾 Save</button>
+      <button class="btn" onclick="document.getElementById('fileInput').click()">📂 Load</button>
+      <input type="file" id="fileInput" accept=".json" class="hidden" onchange="importJSON(event)" />
+      <button class="btn btn-em" onclick="export3DSnapshot()">📸 PNG</button>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <!-- PANEL KIRI -->
+    <aside class="side-l" id="sidebarLeft">
+      <div class="sec">
+        <div class="sec-t">🏛️ Venue Meeting / Convention Hall</div>
+        <div class="vtabs">
+          <button class="vtab active" id="vtabConv" onclick="filterVenueCategory('convention')">Convention Hall</button>
+          <button class="vtab" id="vtabRhod" onclick="filterVenueCategory('rhodium')">Rhodium 1–12</button>
+        </div>
+        <div class="vgrid" id="venueGrid"></div>
+        <div style="margin-top:6px; padding-top:6px; border-top:1px solid #1e293b;">
+          <label style="font-size:9.5px; color:#fbbf24; font-weight:700; display:block; margin-bottom:3px;">📐 Custom Ukuran Ruangan (m):</label>
+          <div class="g3">
+            <div class="frow" style="margin:0;"><label>Lebar</label><input type="number" id="customW" step="0.5" onchange="applyCustomDimensions()" /></div>
+            <div class="frow" style="margin:0;"><label>Panjang</label><input type="number" id="customD" step="0.5" onchange="applyCustomDimensions()" /></div>
+            <div class="frow" style="margin:0;"><label>Tinggi</label><input type="number" id="customH" step="0.2" onchange="applyCustomDimensions()" /></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-t">⚡ Preset Layout Siap Pakai</div>
+        <button class="pbtn" onclick="loadLayoutPreset('conv_gala_ivory')">
+          <strong>Convention Hall 1–3 (Gala + Band)</strong>
+          <span>Triple LED + Tirai Starlight + Alat Musik + PAR Konser</span>
+        </button>
+        <button class="pbtn" onclick="loadLayoutPreset('rhodium_banquet')">
+          <strong>Rhodium Setup (Merah-Hitam + Pilar Kayu)</strong>
+          <span>Twin LED + Pilar HPL + Track Ceiling + Taplak Merah</span>
+        </button>
+        <button class="pbtn" onclick="clearFurnitureKeepPillars()" style="border-color:#7f1d1d;">
+          <strong style="color:#fca5a5;">Kosongkan Layout (Manual Baru)</strong>
+          <span>Mulai menata dari ruang kosong</span>
+        </button>
+      </div>
+
+      <div class="sec">
+        <div class="sec-t">💡 Rigging, PAR Konser & Beam</div>
+        <div class="fgrid">
+          <div class="fitem lgt" onclick="addFurniture('truss_12')"><div class="ic">🏗️</div><div class="nm">Rigging 12m</div><div class="dm">Truss Gantung</div></div>
+          <div class="fitem lgt" onclick="addFurniture('truss_6')"><div class="ic">🪜</div><div class="nm">Rigging 6m</div><div class="dm">Truss Side/FOH</div></div>
+          <div class="fitem lgt" onclick="addFurniture('par_led')"><div class="ic">🔦</div><div class="nm">PAR LED Konser</div><div class="dm">9 Warna Sorot</div></div>
+          <div class="fitem lgt" onclick="addFurniture('moving_beam')"><div class="ic">⚡</div><div class="nm">Moving Beam</div><div class="dm">Sinar Tajam 3D</div></div>
+        </div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-t">🎸 Alat Musik & Stage Gear</div>
+        <div class="fgrid">
+          <div class="fitem bnd" onclick="addFurniture('drum_set')"><div class="ic">🥁</div><div class="nm">Drum Set</div><div class="dm">Live Kit</div></div>
+          <div class="fitem bnd" onclick="addFurniture('keyboard')"><div class="ic">🎹</div><div class="nm">Keyboard</div><div class="dm">Stand + Keys</div></div>
+          <div class="fitem bnd" onclick="addFurniture('guitar_el')"><div class="ic">🎸</div><div class="nm">Electric Guitar</div><div class="dm">Guitar + Amp</div></div>
+          <div class="fitem bnd" onclick="addFurniture('bass_el')"><div class="ic">🎵</div><div class="nm">Bass Guitar</div><div class="dm">Bass + Amp</div></div>
+          <div class="fitem bnd" onclick="addFurniture('speaker_mon')"><div class="ic">🔊</div><div class="nm">Stage Speaker</div><div class="dm">PA / Monitor</div></div>
+          <div class="fitem bnd" onclick="addFurniture('mic_stand')"><div class="ic">🎤</div><div class="nm">Mic Stand</div><div class="dm">Vocal Mic</div></div>
+        </div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-t">🪑 Master Furniture & Stage</div>
+        <div class="fgrid">
+          <div class="fitem" onclick="addFurniture('round180_10')"><div class="ic">⭕</div><div class="nm">Round 180cm</div><div class="dm">10 Pax Gala</div></div>
+          <div class="fitem" onclick="addFurniture('round180_8')"><div class="ic">⚪</div><div class="nm">Round 180cm</div><div class="dm">8 Pax Banquet</div></div>
+          <div class="fitem" onclick="addFurniture('round150_6')"><div class="ic">🔘</div><div class="nm">Round 150cm</div><div class="dm">6 Pax</div></div>
+          <div class="fitem" onclick="addFurniture('ibm_2')"><div class="ic">▭</div><div class="nm">Meja IBM</div><div class="dm">180×45 • 2 Pax</div></div>
+          <div class="fitem" onclick="addFurniture('ibm_buffet')"><div class="ic">🍽️</div><div class="nm">Buffet Table</div><div class="dm">240×90cm</div></div>
+          <div class="fitem" onclick="addFurniture('chair_single')"><div class="ic">💺</div><div class="nm">Banquet Chair</div><div class="dm">1 Pax Theater</div></div>
+          <div class="fitem" onclick="addFurniture('stage_rect')"><div class="ic">🎭</div><div class="nm">Main Stage</div><div class="dm">12m × 4m</div></div>
+          <div class="fitem" onclick="addFurniture('stage_circle')"><div class="ic">🔆</div><div class="nm">Circular Stage</div><div class="dm">Ø 5.4m LED</div></div>
+          <div class="fitem" onclick="addFurniture('runway')"><div class="ic">✨</div><div class="nm">Aisle Runway</div><div class="dm">Marmer Emas</div></div>
+          <div class="fitem" onclick="addFurniture('podium')"><div class="ic">🎙️</div><div class="nm">Podium VIP</div><div class="dm">Kayu & Mic</div></div>
+          <div class="fitem" onclick="addFurniture('pillar')"><div class="ic">🏛️</div><div class="nm">Pilar Kayu</div><div class="dm">0.85 × 0.85m</div></div>
+          <div class="fitem" onclick="addFurniture('sofa_vip')"><div class="ic">🛋️</div><div class="nm">VIP Sofa</div><div class="dm">2 Seater</div></div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- KANVAS TENGAH -->
+    <main class="viewport">
+      <div class="pane pane-2d" id="pane2D">
+        <div class="ovbar">
+          <div class="ovgrp">
+            <span style="font-size:10.5px; font-weight:600;" id="roomLabel2D">Convention Hall 1–3</span>
+            <span class="bpax" id="paxBadge2D">0 PAX</span>
+          </div>
+          <div class="ovgrp">
+            <label style="font-size:10.5px; display:flex; align-items:center; gap:3px; cursor:pointer;">
+              <input type="checkbox" id="snapGrid" checked /> Snap 0.5m
+            </label>
+            <button class="btn" onclick="resize2DCanvas()">Fit</button>
+          </div>
+        </div>
+        <canvas id="canvas2d"></canvas>
+      </div>
+
+      <div class="pane pane-3d" id="pane3D">
+        <div class="ovbar">
+          <div class="ovgrp"><span style="font-size:10.5px; font-weight:600;" id="roomLabel3D">3D Render</span></div>
+          <div class="ovgrp">
+            <button class="btn" onclick="setCameraPreset('convention_hall')">🏛️ Hall</button>
+            <button class="btn" onclick="setCameraPreset('balcony')">🎥 Balkon</button>
+            <button class="btn" onclick="setCameraPreset('rhodium_pillar')">🪵 Rhodium</button>
+            <button class="btn" onclick="setCameraPreset('stage')">🎭 Stage</button>
+            <button class="btn" onclick="setCameraPreset('top')">🦅 Top</button>
+          </div>
+        </div>
+        <div id="container3d" style="width:100%; height:100%;"></div>
+      </div>
+    </main>
+
+    <!-- PANEL KANAN -->
+    <aside class="side-r" id="sidebarRight">
+      <div class="sec">
+        <div class="sec-t">📊 Kapasitas & Rekap Pax</div>
+        <div class="stats">
+          <div class="scard"><div class="num" id="statTables">0</div><div class="lbl">Meja</div></div>
+          <div class="scard"><div class="num" id="statPax">0</div><div class="lbl">PAX</div></div>
+          <div class="scard"><div class="num" id="statLights">0</div><div class="lbl">Lighting</div></div>
+        </div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-t">🍽️ Alat Makan & Guest Amenities</div>
+        <label class="chk"><span>Piring (Charger & Dinner)</span><input type="checkbox" id="amPlates" checked onchange="syncAmenities()" /></label>
+        <label class="chk"><span>Sendok & Garpu (Cutlery)</span><input type="checkbox" id="amCutlery" checked onchange="syncAmenities()" /></label>
+        <label class="chk"><span>Gelas Kaki / Goblet</span><input type="checkbox" id="amGoblet" checked onchange="syncAmenities()" /></label>
+        <label class="chk"><span>Napkin Lipat</span><input type="checkbox" id="amNapkin" checked onchange="syncAmenities()" /></label>
+        <label class="chk"><span>Note Pad & Pencil</span><input type="checkbox" id="amNotePad" checked onchange="syncAmenities()" /></label>
+        <label class="chk"><span>Gelas Meeting</span><input type="checkbox" id="amGlass" checked onchange="syncAmenities()" /></label>
+        <label class="chk"><span>Mineral Water (Botol)</span><input type="checkbox" id="amWater" checked onchange="syncAmenities()" /></label>
+        <div class="amsum" id="amenitySummary"></div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-t">🎨 Warna Taplak & Sarung Kursi</div>
+        <div class="frow">
+          <label>Table Cloth (Taplak Meja):</label>
+          <div class="swrow" id="clothSwatches">
+            <button class="swbtn active" data-color="ivory" style="background:#fdf8ee; color:#78350f;" onclick="setGlobalCloth('ivory')">Ivory</button>
+            <button class="swbtn" data-color="white" style="background:#ffffff; color:#0f172a;" onclick="setGlobalCloth('white')">Putih</button>
+            <button class="swbtn" data-color="black" style="background:#18181b; color:#f8fafc;" onclick="setGlobalCloth('black')">Hitam</button>
+            <button class="swbtn" data-color="red" style="background:#991b1b; color:#fef2f2;" onclick="setGlobalCloth('red')">Merah</button>
+            <button class="swbtn" data-color="gold" style="background:#d97706; color:#fffbeb;" onclick="setGlobalCloth('gold')">Gold</button>
+          </div>
+        </div>
+        <div class="frow">
+          <label>Chair Cover (Sarung Kursi):</label>
+          <div class="swrow" id="chairSwatches">
+            <button class="swbtn active" data-color="auto" style="background:#334155; color:#f8fafc;" onclick="setGlobalChair('auto')">Auto</button>
+            <button class="swbtn" data-color="ivory" style="background:#fdf8ee; color:#78350f;" onclick="setGlobalChair('ivory')">Ivory</button>
+            <button class="swbtn" data-color="white" style="background:#ffffff; color:#0f172a;" onclick="setGlobalChair('white')">Putih</button>
+            <button class="swbtn" data-color="black" style="background:#18181b; color:#f8fafc;" onclick="setGlobalChair('black')">Hitam</button>
+            <button class="swbtn" data-color="red" style="background:#991b1b; color:#fef2f2;" onclick="setGlobalChair('red')">Merah</button>
+            <button class="swbtn" data-color="gold" style="background:#d97706; color:#fffbeb;" onclick="setGlobalChair('gold')">Gold</button>
+          </div>
+        </div>
+        <div class="frow">
+          <label>Centerpiece Meja:</label>
+          <select id="centerpieceSelect" onchange="updateCenterpiece(this.value)">
+            <option value="floral_gold">Classic Floral + Table Number</option>
+            <option value="green_botanical">Low Green Botanical (Rhodium)</option>
+            <option value="none">Polos (Meeting)</option>
+          </select>
+        </div>
+        <div class="frow" style="margin:0;">
+          <label>Teks Layar LED Videotron:</label>
+          <div style="display:flex; gap:4px;">
+            <input type="text" id="ledTextInput" value="PLATINUM CONVENTION HALL" />
+            <button class="btn btn-pri" onclick="updateLEDTexture()">Set</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-t">🎯 Objek Terpilih</div>
+        <div id="noSelectionMsg" style="font-size:10.5px; color:#64748b;">Klik meja, panggung, alat musik, truss, PAR LED, atau Beam di denah 2D untuk mengatur posisi & warna.</div>
+        <div id="selectionControls" class="hidden">
+          <div class="frow"><label id="selTitle" style="color:#fbbf24; font-size:11.5px;">Objek</label></div>
+          <div class="g3">
+            <div class="frow"><label>Pos X (m)</label><input type="number" step="0.5" id="selX" onchange="updateSelectedProp('x', parseFloat(this.value))" /></div>
+            <div class="frow"><label>Pos Y (m)</label><input type="number" step="0.5" id="selY" onchange="updateSelectedProp('y', parseFloat(this.value))" /></div>
+            <div class="frow"><label>Tinggi Z</label><input type="number" step="0.2" id="selZ" onchange="updateSelectedProp('z', parseFloat(this.value))" /></div>
+          </div>
+          <div class="g2">
+            <div class="frow"><label>Rotasi (°)</label><input type="number" step="15" id="selRot" onchange="updateSelectedProp('rot', parseFloat(this.value))" /></div>
+            <div class="frow" id="seatInputWrap"><label>Kursi</label><input type="number" min="0" max="12" id="selSeats" onchange="updateSelectedProp('seats', parseInt(this.value))" /></div>
+            <div class="frow hidden" id="tiltInputWrap"><label>Tilt Lampu</label><input type="number" min="-60" max="60" step="5" id="selTilt" onchange="updateSelectedProp('tilt', parseFloat(this.value))" /></div>
+          </div>
+          <div class="frow hidden" id="lightColorWrap">
+            <label>Warna PAR LED / Beam Konser:</label>
+            <select id="selLightColor" onchange="updateSelectedProp('lightColor', this.value)">
+              <option value="amber">Imperial Amber</option>
+              <option value="gold">Warm Concert Gold</option>
+              <option value="purple">Royal Purple</option>
+              <option value="magenta">Electric Magenta</option>
+              <option value="red">Stage Crimson Red</option>
+              <option value="blue">Cobalt Blue</option>
+              <option value="cyan">Ice Cyan</option>
+              <option value="emerald">Emerald Green</option>
+              <option value="white">Daylight White</option>
+            </select>
+          </div>
+          <div id="linenOverrideWrap">
+            <div class="frow">
+              <label>Taplak Meja Ini (VIP):</label>
+              <select id="selClothOverride" onchange="updateSelectedProp('cloth', this.value)">
+                <option value="">Ikuti Global</option><option value="ivory">Ivory</option><option value="white">Putih</option>
+                <option value="black">Hitam</option><option value="red">Merah</option><option value="gold">Gold</option>
+              </select>
+            </div>
+            <div class="frow">
+              <label>Sarung Kursi Meja Ini:</label>
+              <select id="selChairOverride" onchange="updateSelectedProp('chair', this.value)">
+                <option value="">Ikuti Global</option><option value="ivory">Ivory</option><option value="white">Putih</option>
+                <option value="black">Hitam</option><option value="red">Merah</option><option value="gold">Gold</option>
+              </select>
+            </div>
+          </div>
+          <div style="display:flex; gap:4px; margin-top:4px;">
+            <button class="btn" style="flex:1;" onclick="rotateSelected(45)">↻ 45°</button>
+            <button class="btn btn-pri" style="flex:1;" onclick="duplicateSelected()">❐ Duplikat</button>
+            <button class="btn btn-del" onclick="deleteSelected()">🗑️</button>
+          </div>
+          <div style="margin-top:7px; padding-top:6px; border-top:1px solid #1e293b;">
+            <label style="font-size:10px; color:#38bdf8; font-weight:700; display:block; margin-bottom:3px;">⚡ Smart Array (Grid)</label>
+            <div class="g2">
+              <div class="frow"><label>Baris × Kolom</label><div style="display:flex; gap:3px;"><input type="number" id="arrRows" value="1" min="1" max="15" /><input type="number" id="arrCols" value="4" min="1" max="15" /></div></div>
+              <div class="frow"><label>Jarak X / Y</label><div style="display:flex; gap:3px;"><input type="number" id="arrGapX" value="2.5" step="0.2" /><input type="number" id="arrGapY" value="3.2" step="0.2" /></div></div>
+            </div>
+            <button class="btn btn-em" style="width:100%;" onclick="applySmartArray()">Gandakan Array</button>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <nav class="mnav">
+    <button id="mBtnLeft" onclick="toggleMobileDrawer('left')">🏛️ Venue & Alat</button>
+    <button id="mBtnCanvas" class="atab" onclick="toggleMobileDrawer('none')">📐 Kanvas</button>
+    <button id="mBtnRight" onclick="toggleMobileDrawer('right')">🎨 Properti</button>
+  </nav>
+
+  <script>
+    const VENUE_LIST = [
+      { key: 'conv_123', cat: 'convention', name: 'Convention Hall 1–3 (Gabung)', w: 36, d: 24, h: 8.5, arch: 'convention' },
+      { key: 'conv_12',  cat: 'convention', name: 'Convention Hall 1–2 (Gabung)', w: 24, d: 24, h: 8.5, arch: 'convention' },
+      { key: 'conv_23',  cat: 'convention', name: 'Convention Hall 2–3 (Gabung)', w: 24, d: 24, h: 8.5, arch: 'convention' },
+      { key: 'conv_1',   cat: 'convention', name: 'Convention Hall 1 (Pisah)',    w: 12, d: 24, h: 8.5, arch: 'convention' },
+      { key: 'conv_2',   cat: 'convention', name: 'Convention Hall 2 (Pisah)',    w: 12, d: 24, h: 8.5, arch: 'convention' },
+      { key: 'conv_3',   cat: 'convention', name: 'Convention Hall 3 (Pisah)',    w: 12, d: 24, h: 8.5, arch: 'convention' },
+      { key: 'rhodium_full', cat: 'rhodium', name: 'Rhodium Grand Hall (Gabung)', w: 24, d: 16, h: 5.6, arch: 'rhodium' },
+      { key: 'rhodium_1',  cat: 'rhodium', name: 'Rhodium 1',  w: 8,  d: 8,  h: 4.2, arch: 'rhodium' },
+      { key: 'rhodium_2',  cat: 'rhodium', name: 'Rhodium 2',  w: 8,  d: 8,  h: 4.2, arch: 'rhodium' },
+      { key: 'rhodium_3',  cat: 'rhodium', name: 'Rhodium 3',  w: 8,  d: 8,  h: 4.2, arch: 'rhodium' },
+      { key: 'rhodium_4',  cat: 'rhodium', name: 'Rhodium 4',  w: 8,  d: 8,  h: 4.2, arch: 'rhodium' },
+      { key: 'rhodium_5',  cat: 'rhodium', name: 'Rhodium 5',  w: 10, d: 8,  h: 4.5, arch: 'rhodium' },
+      { key: 'rhodium_6',  cat: 'rhodium', name: 'Rhodium 6',  w: 10, d: 8,  h: 4.5, arch: 'rhodium' },
+      { key: 'rhodium_7',  cat: 'rhodium', name: 'Rhodium 7',  w: 10, d: 10, h: 4.8, arch: 'rhodium' },
+      { key: 'rhodium_8',  cat: 'rhodium', name: 'Rhodium 8',  w: 10, d: 10, h: 4.8, arch: 'rhodium' },
+      { key: 'rhodium_9',  cat: 'rhodium', name: 'Rhodium 9',  w: 12, d: 10, h: 5.0, arch: 'rhodium' },
+      { key: 'rhodium_10', cat: 'rhodium', name: 'Rhodium 10', w: 12, d: 10, h: 5.0, arch: 'rhodium' },
+      { key: 'rhodium_11', cat: 'rhodium', name: 'Rhodium 11', w: 12, d: 12, h: 5.2, arch: 'rhodium' },
+      { key: 'rhodium_12', cat: 'rhodium', name: 'Rhodium 12', w: 12, d: 12, h: 5.2, arch: 'rhodium' }
+    ];
+
+    const LINEN_PALETTES = {
+      ivory: { clothHex: '#f5eedc', cloth3D: 0xf4ecd8, chairHex: '#f7f2e4', chair3D: 0xf7f2e4, strokeHex: '#92400e', textHex: '#78350f' },
+      white: { clothHex: '#ffffff', cloth3D: 0xffffff, chairHex: '#f8fafc', chair3D: 0xf8fafc, strokeHex: '#334155', textHex: '#0f172a' },
+      black: { clothHex: '#18181b', cloth3D: 0x16161a, chairHex: '#18181b', chair3D: 0x16161a, strokeHex: '#eab308', textHex: '#fef08a' },
+      red:   { clothHex: '#991b1b', cloth3D: 0x991b1b, chairHex: '#991b1b', chair3D: 0x991b1b, strokeHex: '#fca5a5', textHex: '#fef2f2' },
+      gold:  { clothHex: '#d97706', cloth3D: 0xd97706, chairHex: '#b45309', chair3D: 0xb45309, strokeHex: '#fef08a', textHex: '#ffffff' }
+    };
+
+    const LIGHT_COLORS = {
+      amber: { hex: '#ffb703', val: 0xffb703 }, gold: { hex: '#facc15', val: 0xfacc15 },
+      purple: { hex: '#a855f7', val: 0xa855f7 }, magenta: { hex: '#ec4899', val: 0xec4899 },
+      red: { hex: '#ef4444', val: 0xef4444 }, blue: { hex: '#3b82f6', val: 0x3b82f6 },
+      cyan: { hex: '#06b6d4', val: 0x06b6d4 }, emerald: { hex: '#10b981', val: 0x10b981 },
+      white: { hex: '#f8fafc', val: 0xf8fafc }
+    };
+
+    const FURNITURE_CATALOG = {
+      round180_10:  { label: 'Round 180cm (10 Pax)', shape: 'circle', w: 1.8, d: 1.8, z: 0, seats: 10, isTable: true },
+      round180_8:   { label: 'Round 180cm (8 Pax)',  shape: 'circle', w: 1.8, d: 1.8, z: 0, seats: 8,  isTable: true },
+      round150_6:   { label: 'Round 150cm (6 Pax)',  shape: 'circle', w: 1.5, d: 1.5, z: 0, seats: 6,  isTable: true },
+      ibm_2:        { label: 'Meja IBM 180×45cm',    shape: 'rect',   w: 1.8, d: 0.45, z: 0, seats: 2, isTable: true },
+      ibm_buffet:   { label: 'Buffet Station',       shape: 'rect',   w: 2.4, d: 0.9,  z: 0, seats: 0, isTable: true },
+      chair_single: { label: 'Banquet Chair',        shape: 'chair',  w: 0.5, d: 0.5,  z: 0, seats: 1 },
+      stage_rect:   { label: 'Convention Stage',     shape: 'stage',  w: 12.0, d: 4.0, z: 0, seats: 0 },
+      stage_circle: { label: 'Circular LED Stage',   shape: 'cstage', w: 5.4, d: 5.4,  z: 0, seats: 0 },
+      runway:       { label: 'Marble Gold Runway',   shape: 'runway', w: 2.4, d: 16.0, z: 0, seats: 0 },
+      podium:       { label: 'Podium VIP',           shape: 'podium', w: 0.8, d: 0.6,  z: 0, seats: 0 },
+      pillar:       { label: 'Pilar Kayu HPL',       shape: 'pillar', w: 0.85, d: 0.85,z: 0, seats: 0 },
+      sofa_vip:     { label: 'VIP Sofa 2-Seater',    shape: 'sofa',   w: 1.6, d: 0.8,  z: 0, seats: 2 },
+      truss_12:     { label: 'Rigging Truss 12m',    shape: 'truss',  w: 12.0, d: 0.45, z: 6.2, isLighting: true },
+      truss_6:      { label: 'Rigging Truss 6m',     shape: 'truss',  w: 6.0,  d: 0.45, z: 6.2, isLighting: true },
+      par_led:      { label: 'PAR LED Konser',       shape: 'par',    w: 0.45, d: 0.45, z: 6.0, tilt: 22, lightColor: 'amber', isLighting: true },
+      moving_beam:  { label: 'Moving Beam 230',      shape: 'beam',   w: 0.5,  d: 0.5,  z: 6.0, tilt: 28, lightColor: 'purple', isLighting: true },
+      drum_set:     { label: 'Drum Set',             shape: 'drum',   w: 1.6,  d: 1.3,  z: 0.65, isBand: true },
+      keyboard:     { label: 'Keyboard / Synth',     shape: 'keys',   w: 1.4,  d: 0.6,  z: 0.65, isBand: true },
+      guitar_el:    { label: 'Electric Guitar',      shape: 'guitar', w: 0.5,  d: 0.4,  z: 0.65, isBand: true },
+      bass_el:      { label: 'Bass Guitar',          shape: 'bass',   w: 0.5,  d: 0.4,  z: 0.65, isBand: true },
+      speaker_mon:  { label: 'Stage Speaker',        shape: 'speaker',w: 0.6,  d: 0.5,  z: 0.65, isBand: true },
+      mic_stand:    { label: 'Vocal Mic Stand',      shape: 'mic',    w: 0.35, d: 0.35, z: 0.65, isBand: true }
+    };
+
+    let state = {
+      venueKey: 'conv_123', venueName: 'Convention Hall 1–3 (Gabung)',
+      roomW: 36, roomD: 24, roomH: 8.5, archTheme: 'convention',
+      globalCloth: 'ivory', globalChair: 'auto', centerpiece: 'floral_gold',
+      ledText: 'PLATINUM CONVENTION HALL',
+      amenities: { plates: true, cutlery: true, goblet: true, napkin: true, notePad: true, glass: true, water: true },
+      items: [], selectedId: null, viewMode: 'split', activeVenueCat: 'convention'
+    };
+
+    function filterVenueCategory(cat) {
+      state.activeVenueCat = cat;
+      document.getElementById('vtabConv').classList.toggle('active', cat === 'convention');
+      document.getElementById('vtabRhod').classList.toggle('active', cat === 'rhodium');
+      const grid = document.getElementById('venueGrid');
+      grid.innerHTML = '';
+      VENUE_LIST.filter(v => v.cat === cat).forEach(v => {
+        const btn = document.createElement('button');
+        btn.className = 'vchip' + (state.venueKey === v.key ? ' active' : '');
+        btn.innerHTML = `${v.name}<small>${v.w}m × ${v.d}m (T:${v.h}m)</small>`;
+        btn.onclick = () => selectVenue(v.key);
+        grid.appendChild(btn);
+      });
+    }
+
+    function selectVenue(key) {
+      const v = VENUE_LIST.find(x => x.key === key);
+      if (!v) return;
+      state.venueKey = v.key; state.venueName = v.name;
+      state.roomW = v.w; state.roomD = v.d; state.roomH = v.h; state.archTheme = v.arch;
+      document.getElementById('customW').value = v.w;
+      document.getElementById('customD').value = v.d;
+      document.getElementById('customH').value = v.h;
+      filterVenueCategory(v.cat);
+      document.getElementById('roomLabel2D').textContent = `${v.name} (${v.w}×${v.d}m)`;
+      document.getElementById('roomLabel3D').textContent = `3D Render — ${v.name}`;
+      build3DRoomShell(); rebuild3DFurniture(); resize2DCanvas();
+    }
+
+    function applyCustomDimensions() {
+      state.roomW = Math.max(4, Math.min(80, parseFloat(document.getElementById('customW').value) || state.roomW));
+      state.roomD = Math.max(4, Math.min(80, parseFloat(document.getElementById('customD').value) || state.roomD));
+      state.roomH = Math.max(3, Math.min(15, parseFloat(document.getElementById('customH').value) || state.roomH));
+      document.getElementById('roomLabel2D').textContent = `${state.venueName} (${state.roomW}×${state.roomD}m)`;
+      build3DRoomShell(); rebuild3DFurniture(); resize2DCanvas();
+    }
+
+    const canvas2d = document.getElementById('canvas2d');
+    const ctx2d = canvas2d.getContext('2d');
+    let scale2D = 16, draggingItem = null, dragOffset = { x: 0, y: 0 };
+
+    function resize2DCanvas() {
+      const pane = document.getElementById('pane2D');
+      if (pane.classList.contains('hidden')) return;
+      scale2D = Math.max(7, Math.min((pane.clientWidth - 24) / state.roomW, (pane.clientHeight - 56) / state.roomD));
+      canvas2d.width = Math.round(state.roomW * scale2D);
+      canvas2d.height = Math.round(state.roomD * scale2D);
+      draw2D();
+    }
+
+    function draw2D() {
+      const w = canvas2d.width, h = canvas2d.height;
+      ctx2d.clearRect(0, 0, w, h);
+      ctx2d.fillStyle = state.archTheme === 'rhodium' ? '#172033' : '#26141d';
+      ctx2d.fillRect(0, 0, w, h);
+
+      ctx2d.strokeStyle = 'rgba(255,255,255,0.06)';
+      ctx2d.lineWidth = 1;
+      for (let x = 0; x <= state.roomW; x++) { ctx2d.beginPath(); ctx2d.moveTo(x * scale2D, 0); ctx2d.lineTo(x * scale2D, h); ctx2d.stroke(); }
+      for (let y = 0; y <= state.roomD; y++) { ctx2d.beginPath(); ctx2d.moveTo(0, y * scale2D); ctx2d.lineTo(w, y * scale2D); ctx2d.stroke(); }
+
+      if (state.venueKey === 'conv_123') {
+        ctx2d.strokeStyle = 'rgba(251, 191, 36, 0.35)';
+        ctx2d.setLineDash([5, 4]);
+        [w / 3, (w * 2) / 3].forEach(px => { ctx2d.beginPath(); ctx2d.moveTo(px, 0); ctx2d.lineTo(px, h); ctx2d.stroke(); });
+        ctx2d.setLineDash([]);
+      }
+
+      ctx2d.fillStyle = '#d97706';
+      if (state.archTheme === 'convention') {
+        ctx2d.fillRect(w * 0.20, 0, w * 0.14, 5); ctx2d.fillRect(w * 0.36, 0, w * 0.28, 6); ctx2d.fillRect(w * 0.66, 0, w * 0.14, 5);
+      } else {
+        ctx2d.fillRect(w * 0.12, 0, w * 0.30, 5); ctx2d.fillRect(w * 0.58, 0, w * 0.30, 5);
+      }
+
+      const sorted = [...state.items].sort((a, b) => {
+        const ord = { runway: 1, stage: 2, cstage: 2, drum: 2.5, keys: 2.5, guitar: 2.5, bass: 2.5, speaker: 2.5, mic: 2.5, circle: 3, rect: 3, sofa: 3, chair: 4, podium: 4, pillar: 5, truss: 6, par: 7, beam: 7 };
+        return (ord[a.shape] || 3) - (ord[b.shape] || 3);
+      });
+
+      let tNum = 0;
+      sorted.forEach(item => {
+        if (item.isTable && item.shape === 'circle') tNum++;
+        const cx = (item.x + state.roomW / 2) * scale2D, cy = (item.y + state.roomD / 2) * scale2D;
+        const iw = item.w * scale2D, id = item.d * scale2D, isSel = item.id === state.selectedId;
+        const cKey = item.cloth || state.globalCloth;
+        const chKey = item.chair || (state.globalChair === 'auto' ? cKey : state.globalChair);
+        const cPal = LINEN_PALETTES[cKey] || LINEN_PALETTES.ivory;
+        const chPal = LINEN_PALETTES[chKey] || cPal;
+
+        ctx2d.save();
+        ctx2d.translate(cx, cy);
+        ctx2d.rotate((item.rot || 0) * Math.PI / 180);
+
+        if (item.shape === 'circle') {
+          const r = iw / 2, seats = item.seats || 0;
+          for (let s = 0; s < seats; s++) {
+            const ang = (s / seats) * Math.PI * 2;
+            ctx2d.fillStyle = chPal.chairHex; ctx2d.strokeStyle = '#475569'; ctx2d.lineWidth = 1;
+            ctx2d.beginPath(); ctx2d.arc(Math.cos(ang) * (r + 0.25 * scale2D), Math.sin(ang) * (r + 0.25 * scale2D), 0.17 * scale2D, 0, Math.PI * 2); ctx2d.fill(); ctx2d.stroke();
+          }
+          ctx2d.fillStyle = cPal.clothHex; ctx2d.strokeStyle = isSel ? '#38bdf8' : cPal.strokeHex; ctx2d.lineWidth = isSel ? 2.5 : 1.5;
+          ctx2d.beginPath(); ctx2d.arc(0, 0, r, 0, Math.PI * 2); ctx2d.fill(); ctx2d.stroke();
+          ctx2d.fillStyle = cPal.textHex; ctx2d.font = `bold ${Math.max(8, Math.round(scale2D * 0.42))}px sans-serif`;
+          ctx2d.textAlign = 'center'; ctx2d.textBaseline = 'middle'; ctx2d.fillText(`T${tNum}`, 0, 0);
+        } else if (item.shape === 'rect') {
+          const seats = item.seats || 0;
+          for (let s = 0; s < seats; s++) {
+            const sx = -iw / 2 + ((s + 0.5) / seats) * iw;
+            ctx2d.fillStyle = chPal.chairHex; ctx2d.fillRect(sx - 0.18 * scale2D, id / 2 + 0.1 * scale2D, 0.36 * scale2D, 0.3 * scale2D);
+          }
+          ctx2d.fillStyle = cPal.clothHex; ctx2d.strokeStyle = isSel ? '#38bdf8' : cPal.strokeHex;
+          ctx2d.fillRect(-iw / 2, -id / 2, iw, id); ctx2d.strokeRect(-iw / 2, -id / 2, iw, id);
+        } else if (item.shape === 'truss') {
+          ctx2d.fillStyle = 'rgba(148,163,184,0.35)'; ctx2d.strokeStyle = isSel ? '#38bdf8' : '#cbd5e1';
+          ctx2d.fillRect(-iw / 2, -id / 2, iw, id); ctx2d.strokeRect(-iw / 2, -id / 2, iw, id);
+        } else if (item.shape === 'par' || item.shape === 'beam') {
+          const lc = LIGHT_COLORS[item.lightColor || 'amber'] || LIGHT_COLORS.amber;
+          ctx2d.fillStyle = lc.hex + '33';
+          ctx2d.beginPath(); ctx2d.moveTo(0, 0); ctx2d.lineTo(-0.8 * scale2D, 2.2 * scale2D); ctx2d.lineTo(0.8 * scale2D, 2.2 * scale2D); ctx2d.closePath(); ctx2d.fill();
+          ctx2d.fillStyle = lc.hex; ctx2d.strokeStyle = '#fff';
+          ctx2d.beginPath(); ctx2d.arc(0, 0, Math.max(5, 0.24 * scale2D), 0, Math.PI * 2); ctx2d.fill(); ctx2d.stroke();
+        } else if (item.isBand) {
+          ctx2d.fillStyle = '#065f46'; ctx2d.strokeStyle = '#34d399';
+          ctx2d.fillRect(-iw / 2, -id / 2, iw, id); ctx2d.strokeRect(-iw / 2, -id / 2, iw, id);
+          ctx2d.fillStyle = '#a7f3d0'; ctx2d.font = 'bold 8px sans-serif'; ctx2d.textAlign = 'center'; ctx2d.textBaseline = 'middle';
+          ctx2d.fillText(item.shape.toUpperCase(), 0, 0);
+        } else if (item.shape === 'stage' || item.shape === 'cstage') {
+          ctx2d.fillStyle = '#1e293b'; ctx2d.strokeStyle = '#f59e0b'; ctx2d.lineWidth = 2;
+          if (item.shape === 'cstage') { ctx2d.beginPath(); ctx2d.arc(0, 0, iw / 2, 0, Math.PI * 2); ctx2d.fill(); ctx2d.stroke(); }
+          else { ctx2d.fillRect(-iw / 2, -id / 2, iw, id); ctx2d.strokeRect(-iw / 2, -id / 2, iw, id); }
+        } else if (item.shape === 'pillar') {
+          ctx2d.fillStyle = '#a8896c'; ctx2d.strokeStyle = '#fef08a';
+          ctx2d.fillRect(-iw / 2, -id / 2, iw, id); ctx2d.strokeRect(-iw / 2, -id / 2, iw, id);
+        } else {
+          ctx2d.fillStyle = chPal.chairHex; ctx2d.strokeStyle = '#64748b';
+          ctx2d.fillRect(-iw / 2, -id / 2, iw, id); ctx2d.strokeRect(-iw / 2, -id / 2, iw, id);
+        }
+
+        if (isSel) {
+          ctx2d.strokeStyle = '#38bdf8'; ctx2d.lineWidth = 2; ctx2d.setLineDash([4, 3]);
+          ctx2d.strokeRect(-iw / 2 - 4, -id / 2 - 4, iw + 8, id + 8);
+        }
+        ctx2d.restore();
+      });
+    }
+
+    function getPos2D(cx, cy) {
+      const r = canvas2d.getBoundingClientRect();
+      return { mx: (cx - r.left) / scale2D - state.roomW / 2, my: (cy - r.top) / scale2D - state.roomD / 2 };
+    }
+    function down2D(cx, cy) {
+      const { mx, my } = getPos2D(cx, cy);
+      let found = null;
+      for (let i = state.items.length - 1; i >= 0; i--) {
+        const it = state.items[i];
+        if (Math.abs(mx - it.x) <= Math.max(it.w / 2, 0.55) && Math.abs(my - it.y) <= Math.max(it.d / 2, 0.55)) { found = it; break; }
+      }
+      if (found) { selectItem(found.id); draggingItem = found; dragOffset = { x: mx - found.x, y: my - found.y }; }
+      else selectItem(null);
+      draw2D();
+    }
+    function move2D(cx, cy) {
+      if (!draggingItem) return;
+      const { mx, my } = getPos2D(cx, cy);
+      let nx = mx - dragOffset.x, ny = my - dragOffset.y;
+      if (document.getElementById('snapGrid').checked) { nx = Math.round(nx * 2) / 2; ny = Math.round(ny * 2) / 2; }
+      draggingItem.x = Math.max(-state.roomW / 2 + 0.4, Math.min(state.roomW / 2 - 0.4, nx));
+      draggingItem.y = Math.max(-state.roomD / 2 + 0.4, Math.min(state.roomD / 2 - 0.4, ny));
+      syncSelectionPanel(); draw2D();
+    }
+    canvas2d.addEventListener('mousedown', e => down2D(e.clientX, e.clientY));
+    window.addEventListener('mousemove', e => move2D(e.clientX, e.clientY));
+    window.addEventListener('mouseup', () => { if (draggingItem) { draggingItem = null; rebuild3DFurniture(); } });
+    canvas2d.addEventListener('touchstart', e => { if (e.touches.length === 1) { e.preventDefault(); down2D(e.touches[0].clientX, e.touches[0].clientY); } }, { passive: false });
+    canvas2d.addEventListener('touchmove', e => { if (draggingItem && e.touches.length === 1) { e.preventDefault(); move2D(e.touches[0].clientX, e.touches[0].clientY); } }, { passive: false });
+    canvas2d.addEventListener('touchend', () => { if (draggingItem) { draggingItem = null; rebuild3DFurniture(); } });
+
+    // THREE.JS 3D ENGINE
+    let scene, camera, renderer, controls, roomShellGroup, furnitureGroup, ledMaterials = [];
+
+    function addEdges(mesh, col = 0x1e293b, op = 0.28) {
+      mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry, 25), new THREE.LineBasicMaterial({ color: col, transparent: true, opacity: op })));
+    }
+
+    function init3D() {
+      const c = document.getElementById('container3d');
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x0b101b);
+      scene.fog = new THREE.FogExp2(0x0b101b, 0.005);
+
+      camera = new THREE.PerspectiveCamera(45, c.clientWidth / c.clientHeight, 0.1, 260);
+      camera.position.set(13, 10.5, 17);
+
+      renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+      renderer.setSize(c.clientWidth, c.clientHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.18;
+      c.appendChild(renderer.domElement);
+
+      controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true; controls.dampingFactor = 0.06;
+      controls.maxPolarAngle = Math.PI / 2 - 0.02;
+      controls.target.set(0, 0.6, -2);
+
+      roomShellGroup = new THREE.Group(); furnitureGroup = new THREE.Group();
+      scene.add(roomShellGroup); scene.add(furnitureGroup);
+      build3DRoomShell(); animate3D();
+    }
+
+    function createCarpetTex(theme) {
+      const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+      const g = c.getContext('2d');
+      if (theme === 'rhodium') {
+        g.fillStyle = '#182238'; g.fillRect(0, 0, 512, 512);
+        const cols = ['#d8dee9', '#e5e9f0', '#b89f7d', '#2e3a59', '#0f172a', '#cbd5e1'];
+        for (let i = 0; i < 1600; i++) {
+          g.fillStyle = cols[Math.floor(Math.random() * cols.length)];
+          g.fillRect(Math.floor(Math.random() * 64) * 8, Math.floor(Math.random() * 128) * 4, (1 + Math.floor(Math.random() * 4)) * 8, 4);
+        }
+      } else {
+        g.fillStyle = '#2d141d'; g.fillRect(0, 0, 512, 512);
+        const cols = ['#592434', '#7a3b48', '#d6c29a', '#1d0d13', '#a68966'];
+        for (let i = 0; i < 220; i++) {
+          g.fillStyle = cols[Math.floor(Math.random() * cols.length)]; g.globalAlpha = 0.42;
+          g.beginPath(); g.ellipse(Math.random() * 512, Math.random() * 512, 24 + Math.random() * 55, 10 + Math.random() * 24, Math.random() * Math.PI, 0, Math.PI * 2); g.fill();
+        }
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(state.roomW / 4, state.roomD / 4);
+      return tex;
+    }
+
+    function createWallTex(isRhod) {
+      const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+      const g = c.getContext('2d');
+      g.fillStyle = isRhod ? '#cfc2b0' : '#d5c7b4'; g.fillRect(0, 0, 512, 512);
+      const cols = isRhod ? 8 : 6, rows = isRhod ? 3 : 4, pw = 512 / cols, ph = 512 / rows;
+      for (let r = 0; r < rows; r++) {
+        for (let col = 0; col < cols; col++) {
+          g.fillStyle = (col + r) % 2 === 0 ? 'rgba(255,250,240,0.14)' : 'rgba(120,100,80,0.08)';
+          g.fillRect(col * pw + 3, r * ph + 3, pw - 6, ph - 6);
+          g.strokeStyle = 'rgba(92,74,56,0.35)'; g.lineWidth = 2;
+          g.strokeRect(col * pw + 4, r * ph + 4, pw - 8, ph - 8);
+        }
+      }
+      g.fillStyle = 'rgba(212,175,55,0.32)'; g.fillRect(0, ph - 4, 512, 4); g.fillRect(0, 498, 512, 10);
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(isRhod ? 3 : 4, 1);
+      return tex;
+    }
+
+    function createCeilTex(isRhod) {
+      const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+      const g = c.getContext('2d');
+      g.fillStyle = '#f3efe8'; g.fillRect(0, 0, 512, 512);
+      if (isRhod) {
+        g.strokeStyle = '#d6cfc4'; g.lineWidth = 6; g.strokeRect(24, 24, 464, 464);
+        g.strokeStyle = '#fde68a'; g.lineWidth = 3; g.strokeRect(32, 32, 448, 448);
+        [125, 256, 387].forEach(ty => {
+          g.fillStyle = '#18181b'; g.fillRect(72, ty - 4, 368, 8);
+          for (let lx = 90; lx < 420; lx += 45) { g.fillStyle = '#fffbeb'; g.beginPath(); g.arc(lx, ty, 3, 0, Math.PI * 2); g.fill(); }
+        });
+      } else {
+        g.strokeStyle = '#d8cfc2'; g.lineWidth = 8; g.strokeRect(20, 20, 472, 472);
+        g.strokeStyle = '#fde68a'; g.lineWidth = 4; g.strokeRect(32, 32, 448, 448);
+        [145, 367].forEach(cx => {
+          for (let r = 12; r <= 54; r += 10) { g.strokeStyle = r === 54 ? '#eab308' : '#e2d9c8'; g.lineWidth = 2; g.beginPath(); g.arc(cx, 256, r, 0, Math.PI * 2); g.stroke(); }
+          for (let a = 0; a < Math.PI * 2; a += Math.PI / 8) { g.fillStyle = '#fef3c7'; g.beginPath(); g.arc(cx + Math.cos(a) * 34, 256 + Math.sin(a) * 34, 3.5, 0, Math.PI * 2); g.fill(); }
+        });
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(isRhod ? 2 : 3, 2);
+      return tex;
+    }
+
+    function createStarlightTex() {
+      const c = document.createElement('canvas'); c.width = 512; c.height = 256;
+      const g = c.getContext('2d');
+      g.fillStyle = '#0a0c10'; g.fillRect(0, 0, 512, 256);
+      for (let x = 0; x < 512; x += 12) { g.fillStyle = 'rgba(255,255,255,0.035)'; g.fillRect(x, 0, 5, 256); }
+      for (let i = 0; i < 180; i++) {
+        g.fillStyle = Math.random() > 0.3 ? 'rgba(255,255,255,0.85)' : 'rgba(251,191,36,0.75)';
+        g.beginPath(); g.arc(Math.random() * 512, Math.random() * 256, 0.8 + Math.random() * 1.4, 0, Math.PI * 2); g.fill();
+      }
+      return new THREE.CanvasTexture(c);
+    }
+
+    function createLEDTex(text) {
+      const c = document.createElement('canvas'); c.width = 1024; c.height = 512;
+      const g = c.getContext('2d');
+      const grad = g.createLinearGradient(0, 0, 1024, 512);
+      grad.addColorStop(0, '#1e293b'); grad.addColorStop(0.5, '#334155'); grad.addColorStop(1, '#0f172a');
+      g.fillStyle = grad; g.fillRect(0, 0, 1024, 512);
+      g.strokeStyle = '#fbbf24'; g.lineWidth = 8; g.strokeRect(18, 18, 988, 476);
+      g.fillStyle = '#f8fafc'; g.font = 'bold 48px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(text || 'PLATINUM CONVENTION HALL', 512, 225);
+      g.fillStyle = '#fbbf24'; g.font = 'bold 23px sans-serif';
+      g.fillText('PLATINUM HOTEL & CONVENTION HALL BALIKPAPAN', 512, 305);
+      return new THREE.CanvasTexture(c);
+    }
+
+    function build3DRoomShell() {
+      while (roomShellGroup.children.length > 0) roomShellGroup.remove(roomShellGroup.children[0]);
+      ledMaterials = [];
+      const W = state.roomW, D = state.roomD, H = state.roomH, isRhod = state.archTheme === 'rhodium';
+
+      roomShellGroup.add(new THREE.AmbientLight(0xfff5e6, 0.38));
+      const dir = new THREE.DirectionalLight(0xfff2dc, 1.15);
+      dir.position.set(W * 0.45, H - 0.5, D * 0.45);
+      dir.castShadow = true; dir.shadow.mapSize.width = 2048; dir.shadow.mapSize.height = 2048;
+      const sc = Math.max(W, D) * 0.65;
+      dir.shadow.camera.left = -sc; dir.shadow.camera.right = sc; dir.shadow.camera.top = sc; dir.shadow.camera.bottom = -sc;
+      roomShellGroup.add(dir);
+
+      const grid = new THREE.GridHelper(Math.max(W, D), Math.max(W, D), 0xfbbf24, 0xffffff);
+      grid.position.y = 0.008; grid.material.transparent = true; grid.material.opacity = 0.12;
+      roomShellGroup.add(grid);
+
+      const floor = new THREE.Mesh(new THREE.PlaneGeometry(W, D), new THREE.MeshStandardMaterial({ map: createCarpetTex(state.archTheme), roughness: 0.85 }));
+      floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true;
+      roomShellGroup.add(floor);
+
+      const wallMat = new THREE.MeshStandardMaterial({ map: createWallTex(isRhod), roughness: 0.65 });
+      const bw = new THREE.Mesh(new THREE.PlaneGeometry(W, H), wallMat); bw.position.set(0, H / 2, -D / 2); roomShellGroup.add(bw);
+      const fw = new THREE.Mesh(new THREE.PlaneGeometry(W, H), wallMat); fw.position.set(0, H / 2, D / 2); fw.rotation.y = Math.PI; roomShellGroup.add(fw);
+      const lw = new THREE.Mesh(new THREE.PlaneGeometry(D, H), wallMat); lw.position.set(-W / 2, H / 2, 0); lw.rotation.y = Math.PI / 2; roomShellGroup.add(lw);
+      const rw = new THREE.Mesh(new THREE.PlaneGeometry(D, H), wallMat); rw.position.set(W / 2, H / 2, 0); rw.rotation.y = -Math.PI / 2; roomShellGroup.add(rw);
+
+      const ceil = new THREE.Mesh(new THREE.PlaneGeometry(W, D), new THREE.MeshStandardMaterial({ map: createCeilTex(isRhod), roughness: 0.55 }));
+      ceil.position.set(0, H, 0); ceil.rotation.x = Math.PI / 2; roomShellGroup.add(ceil);
+
+      const cornice = new THREE.Mesh(new THREE.BoxGeometry(W, 0.26, 0.35), new THREE.MeshStandardMaterial({ color: 0xe6ddd0 }));
+      cornice.position.set(0, H - 0.13, -D / 2 + 0.17); roomShellGroup.add(cornice);
+
+      const ledMat = new THREE.MeshBasicMaterial({ map: createLEDTex(state.ledText) });
+      ledMaterials.push(ledMat);
+
+      if (!isRhod) {
+        const curt = new THREE.Mesh(new THREE.PlaneGeometry(W * 0.94, H * 0.56), new THREE.MeshStandardMaterial({ map: createStarlightTex(), roughness: 0.9 }));
+        curt.position.set(0, H * 0.42, -D / 2 + 0.08); roomShellGroup.add(curt);
+        const cw = Math.min(9.5, W * 0.28), sw = Math.min(4.6, W * 0.14), sh = H * 0.36, sy = H * 0.38;
+        const cScr = new THREE.Mesh(new THREE.PlaneGeometry(cw, sh), ledMat); cScr.position.set(0, sy, -D / 2 + 0.16); roomShellGroup.add(cScr);
+        const lScr = new THREE.Mesh(new THREE.PlaneGeometry(sw, sh), ledMat); lScr.position.set(-(cw / 2 + sw / 2 + 0.5), sy, -D / 2 + 0.16); roomShellGroup.add(lScr);
+        const rScr = new THREE.Mesh(new THREE.PlaneGeometry(sw, sh), ledMat); rScr.position.set(cw / 2 + sw / 2 + 0.5, sy, -D / 2 + 0.16); roomShellGroup.add(rScr);
+      } else {
+        const sw = W * 0.31, sh = H * 0.58;
+        const lScr = new THREE.Mesh(new THREE.PlaneGeometry(sw, sh), ledMat); lScr.position.set(-W * 0.24, H * 0.48, -D / 2 + 0.08); roomShellGroup.add(lScr);
+        const rScr = new THREE.Mesh(new THREE.PlaneGeometry(sw, sh), ledMat); rScr.position.set(W * 0.24, H * 0.48, -D / 2 + 0.08); roomShellGroup.add(rScr);
+        const part = new THREE.Mesh(new THREE.BoxGeometry(W * 0.14, H * 0.85, 0.25), new THREE.MeshStandardMaterial({ color: 0xf8fafc }));
+        part.position.set(0, H * 0.425, -D / 2 + 0.12); addEdges(part, 0x475569, 0.3); roomShellGroup.add(part);
+      }
+    }
+
+    function updateLEDTexture() {
+      state.ledText = document.getElementById('ledTextInput').value;
+      const tex = createLEDTex(state.ledText);
+      ledMaterials.forEach(m => { m.map = tex; m.needsUpdate = true; });
+    }
+
+    function buildTableware3D(tGrp, r, seats, sashMat) {
+      const am = state.amenities;
+      const pMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.25 });
+      const mMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.85, roughness: 0.2 });
+      const gMat = new THREE.MeshStandardMaterial({ color: 0xdbeafe, transparent: true, opacity: 0.55 });
+      const wMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.72 });
+      const padMat = new THREE.MeshStandardMaterial({ color: 0xfef9c3 });
+
+      const ls = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.38, r * 0.38, 0.02, 24), new THREE.MeshStandardMaterial({ color: 0xffe8b3, metalness: 0.3 }));
+      ls.position.y = 0.77; tGrp.add(ls);
+
+      for (let s = 0; s < seats; s++) {
+        const ang = (s / seats) * Math.PI * 2, rad = r * 0.74;
+        const cg = new THREE.Group();
+        cg.position.set(Math.cos(ang) * rad, 0.76, Math.sin(ang) * rad);
+        cg.rotation.y = -ang;
+
+        if (am.plates) {
+          const ch = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.13, 0.012, 16), sashMat); ch.position.y = 0.006; cg.add(ch);
+          const dn = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.095, 0.015, 16), pMat); dn.position.y = 0.018; cg.add(dn);
+        }
+        if (am.cutlery) {
+          const sp = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.006, 0.11), mMat); sp.position.set(0.16, 0.006, 0); cg.add(sp);
+          const fk = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.006, 0.11), mMat); fk.position.set(-0.16, 0.006, 0); cg.add(fk);
+        }
+        if (am.goblet) {
+          const st = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.025, 0.07, 10), gMat); st.position.set(0.11, 0.035, -0.09); cg.add(st);
+          const bw = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.02, 0.05, 12), gMat); bw.position.set(0.11, 0.085, -0.09); cg.add(bw);
+        }
+        if (am.napkin) {
+          const np = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.02, 0.08), sashMat); np.position.set(0, 0.032, 0); cg.add(np);
+        }
+        if (am.notePad) {
+          const pd = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.008, 0.12), padMat); pd.position.set(-0.11, 0.006, -0.08); cg.add(pd);
+          const pn = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.11, 6), sashMat); pn.rotation.z = Math.PI / 2; pn.position.set(-0.11, 0.014, -0.08); cg.add(pn);
+        }
+        if (am.glass) {
+          const mg = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.028, 0.085, 12), gMat); mg.position.set(0.05, 0.042, -0.11); cg.add(mg);
+        }
+        if (am.water) {
+          const bt = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.16, 12), wMat); bt.position.set(0.16, 0.08, -0.06); cg.add(bt);
+        }
+        tGrp.add(cg);
+      }
+    }
+
+    function buildBand3D(item, grp) {
+      const dm = new THREE.MeshStandardMaterial({ color: 0x18181b, metalness: 0.75, roughness: 0.3 });
+      const cm = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.9, roughness: 0.2 });
+      const wm = new THREE.MeshStandardMaterial({ color: 0x7c2d12, roughness: 0.4 });
+      if (item.shape === 'drum') {
+        const kick = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.38, 24), dm); kick.rotation.x = Math.PI / 2; kick.position.set(0, 0.28, 0.15); addEdges(kick, 0x94a3b8, 0.4); grp.add(kick);
+        const sn = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.14, 20), cm); sn.position.set(-0.15, 0.52, -0.12); grp.add(sn);
+        const t1 = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.18, 20), dm); t1.position.set(-0.14, 0.72, 0.18); grp.add(t1);
+        const t2 = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.2, 20), dm); t2.position.set(0.14, 0.72, 0.18); grp.add(t2);
+        const ft = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.38, 20), dm); ft.position.set(0.45, 0.36, -0.05); grp.add(ft);
+        const cy = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.26, 0.015, 24), cm); cy.position.set(-0.48, 0.88, 0.05); grp.add(cy);
+      } else if (item.shape === 'keys') {
+        const st = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.72, 0.45), dm); st.position.y = 0.36; grp.add(st);
+        const bd = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.11, 0.42), dm); bd.position.y = 0.78; addEdges(bd, 0x94a3b8, 0.4); grp.add(bd);
+        const ky = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.025, 0.14), new THREE.MeshStandardMaterial({ color: 0xf8fafc })); ky.position.set(0, 0.84, 0.11); grp.add(ky);
+      } else if (item.shape === 'guitar' || item.shape === 'bass') {
+        const amp = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.52, 0.32), dm); amp.position.set(0, 0.26, -0.15); addEdges(amp, 0x94a3b8, 0.4); grp.add(amp);
+        const gb = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.38, 0.05), item.shape === 'guitar' ? wm : new THREE.MeshStandardMaterial({ color: 0x1d4ed8 })); gb.position.set(0, 0.55, 0.12); grp.add(gb);
+        const nk = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.62, 0.03), wm); nk.position.set(0, 0.98, 0.12); grp.add(nk);
+      } else if (item.shape === 'speaker') {
+        const cb = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.42, 0.45), dm); cb.rotation.x = -0.35; cb.position.y = 0.2; addEdges(cb, 0x94a3b8, 0.45); grp.add(cb);
+      } else if (item.shape === 'mic') {
+        const bs = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.03, 16), dm); bs.position.y = 0.015; grp.add(bs);
+        const pl = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1.15, 8), cm); pl.position.y = 0.58; grp.add(pl);
+        const hd = new THREE.Mesh(new THREE.SphereGeometry(0.04, 12, 10), cm); hd.position.y = 1.18; grp.add(hd);
+      }
+    }
+
+    function rebuild3DFurniture() {
+      if (!furnitureGroup) return;
+      while (furnitureGroup.children.length > 0) furnitureGroup.remove(furnitureGroup.children[0]);
+      const H = state.roomH;
+
+      state.items.forEach(item => {
+        const grp = new THREE.Group();
+        grp.position.set(item.x, item.z || 0, item.y);
+        grp.rotation.y = -(item.rot || 0) * Math.PI / 180;
+
+        const cKey = item.cloth || state.globalCloth;
+        const chKey = item.chair || (state.globalChair === 'auto' ? cKey : state.globalChair);
+        const cPal = LINEN_PALETTES[cKey] || LINEN_PALETTES.ivory;
+        const chPal = LINEN_PALETTES[chKey] || cPal;
+        const cMat = new THREE.MeshStandardMaterial({ color: cPal.cloth3D, roughness: 0.62 });
+        const chMat = new THREE.MeshStandardMaterial({ color: chPal.chair3D, roughness: 0.68 });
+        const sMat = new THREE.MeshStandardMaterial({ color: 0xd4af37, roughness: 0.35, metalness: 0.55 });
+
+        if (item.shape === 'circle') {
+          const r = item.w / 2, seats = item.seats || 0;
+          const tm = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 1.03, 0.76, 32), cMat);
+          tm.position.y = 0.38; tm.castShadow = true; tm.receiveShadow = true; addEdges(tm, 0x334155, 0.22); grp.add(tm);
+          buildTableware3D(grp, r, seats, sMat);
+
+          if (state.centerpiece === 'floral_gold') {
+            const st = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.24, 0.04), new THREE.MeshStandardMaterial({ color: 0x1e293b })); st.position.set(0.22, 0.88, 0.1); grp.add(st);
+            const fl = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 10), new THREE.MeshStandardMaterial({ color: 0xfffbeb })); fl.position.set(-0.1, 0.86, -0.05); grp.add(fl);
+          } else if (state.centerpiece === 'green_botanical') {
+            const pt = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.14, 0.18), new THREE.MeshStandardMaterial({ color: 0x15803d })); pt.position.y = 0.84; grp.add(pt);
+          }
+          for (let s = 0; s < seats; s++) {
+            const ang = (s / seats) * Math.PI * 2, dist = r + 0.32;
+            const ch = buildChair3D(chMat, sMat); ch.position.set(Math.cos(ang) * dist, 0, Math.sin(ang) * dist); ch.rotation.y = -ang - Math.PI / 2; grp.add(ch);
+          }
+        } else if (item.shape === 'rect') {
+          const tm = new THREE.Mesh(new THREE.BoxGeometry(item.w, 0.76, item.d), cMat);
+          tm.position.y = 0.38; tm.castShadow = true; addEdges(tm, 0x334155, 0.25); grp.add(tm);
+          for (let s = 0; s < (item.seats || 0); s++) {
+            const ch = buildChair3D(chMat, sMat); ch.position.set(-item.w / 2 + ((s + 0.5) / item.seats) * item.w, 0, item.d / 2 + 0.3); ch.rotation.y = Math.PI; grp.add(ch);
+          }
+        } else if (item.isBand) {
+          buildBand3D(item, grp);
+        } else if (item.shape === 'chair') {
+          grp.add(buildChair3D(chMat, sMat));
+        } else if (item.shape === 'truss') {
+          const tm = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.85, roughness: 0.25 });
+          const len = item.w, th = 0.42;
+          [[-th / 2, -th / 2], [th / 2, -th / 2], [-th / 2, th / 2], [th / 2, th / 2]].forEach(([oy, oz]) => {
+            const bar = new THREE.Mesh(new THREE.BoxGeometry(len, 0.045, 0.045), tm); bar.position.set(0, oy, oz); addEdges(bar, 0x0f172a, 0.45); grp.add(bar);
+          });
+          for (let bx = -len / 2; bx <= len / 2; bx += 0.8) {
+            const vb = new THREE.Mesh(new THREE.BoxGeometry(0.035, th, th), new THREE.MeshBasicMaterial({ color: 0x94a3b8, wireframe: true })); vb.position.set(bx, 0, 0); grp.add(vb);
+          }
+          const dl = Math.max(0.2, H - (item.z || 6.2));
+          [-len * 0.35, len * 0.35].forEach(sx => { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, dl, 6), tm); w.position.set(sx, dl / 2, 0); grp.add(w); });
+        } else if (item.shape === 'par' || item.shape === 'beam') {
+          const lc = LIGHT_COLORS[item.lightColor || 'amber'] || LIGHT_COLORS.amber;
+          const hg = new THREE.Group(); hg.rotation.x = ((item.tilt || 20) * Math.PI) / 180;
+          const hs = new THREE.Mesh(item.shape === 'beam' ? new THREE.CylinderGeometry(0.16, 0.2, 0.45, 16) : new THREE.CylinderGeometry(0.18, 0.16, 0.28, 16), new THREE.MeshStandardMaterial({ color: 0x111827, metalness: 0.6 }));
+          addEdges(hs, 0x94a3b8, 0.4); hg.add(hs);
+          const ln = new THREE.Mesh(new THREE.CircleGeometry(0.16, 16), new THREE.MeshBasicMaterial({ color: lc.val })); ln.rotation.x = Math.PI / 2; ln.position.y = -0.18; hg.add(ln);
+          const bl = Math.max(2, (item.z || 6.0) + 0.5), br = item.shape === 'beam' ? 0.85 : 2.1;
+          const cn = new THREE.Mesh(new THREE.ConeGeometry(br, bl, 24, 1, true), new THREE.MeshBasicMaterial({ color: lc.val, transparent: true, opacity: item.shape === 'beam' ? 0.24 : 0.16, side: THREE.DoubleSide, depthWrite: false }));
+          cn.position.y = -bl / 2 - 0.15; hg.add(cn);
+          const sp = new THREE.SpotLight(lc.val, item.shape === 'beam' ? 2.2 : 1.5, 22, item.shape === 'beam' ? 0.28 : 0.55, 0.6);
+          const tg = new THREE.Object3D(); tg.position.set(0, -bl, 0); hg.add(tg); sp.target = tg; hg.add(sp);
+          grp.add(hg);
+        } else if (item.shape === 'stage') {
+          const st = new THREE.Mesh(new THREE.BoxGeometry(item.w, 0.65, item.d), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
+          st.position.y = 0.325; st.castShadow = true; st.receiveShadow = true; addEdges(st, 0xf59e0b, 0.55); grp.add(st);
+          for (let lx = -item.w / 2 + 1; lx <= item.w / 2 - 1; lx += 2.2) {
+            const lp = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.14, 0.18), new THREE.MeshBasicMaterial({ color: 0xfff1c1 })); lp.position.set(lx, 0.72, item.d / 2 - 0.25); grp.add(lp);
+          }
+        } else if (item.shape === 'cstage') {
+          const r = item.w / 2;
+          const bs = new THREE.Mesh(new THREE.CylinderGeometry(r, r + 0.15, 0.55, 36), new THREE.MeshStandardMaterial({ color: 0x111827, metalness: 0.4 }));
+          bs.position.y = 0.275; addEdges(bs, 0xfbbf24, 0.4); grp.add(bs);
+          const rg = new THREE.Mesh(new THREE.TorusGeometry(r + 0.05, 0.04, 8, 48), new THREE.MeshBasicMaterial({ color: 0xfbbf24 })); rg.rotation.x = Math.PI / 2; rg.position.y = 0.54; grp.add(rg);
+        } else if (item.shape === 'runway') {
+          const rw = new THREE.Mesh(new THREE.BoxGeometry(item.w, 0.03, item.d), new THREE.MeshStandardMaterial({ color: 0x141210, metalness: 0.5 })); rw.position.y = 0.015; grp.add(rw);
+          [-item.w / 2, item.w / 2].forEach(ex => { const ed = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.04, item.d), new THREE.MeshBasicMaterial({ color: 0xfbbf24 })); ed.position.set(ex, 0.02, 0); grp.add(ed); });
+        } else if (item.shape === 'pillar') {
+          const pm = new THREE.Mesh(new THREE.BoxGeometry(item.w, H, item.d), new THREE.MeshStandardMaterial({ color: 0xa6896d }));
+          pm.position.y = H / 2; pm.castShadow = true; addEdges(pm, 0x3f2e21, 0.45); grp.add(pm);
+          [1.2, 3.6, H - 0.3].forEach(ly => { if (ly < H) { const ls = new THREE.Mesh(new THREE.BoxGeometry(item.w + 0.04, 0.05, item.d + 0.04), sMat); ls.position.y = ly; grp.add(ls); } });
+        } else if (item.shape === 'podium') {
+          const pd = new THREE.Mesh(new THREE.BoxGeometry(0.75, 1.15, 0.55), new THREE.MeshStandardMaterial({ color: 0x5c3a21 })); pd.position.y = 0.575; addEdges(pd); grp.add(pd);
+        } else if (item.shape === 'sofa') {
+          const sf = new THREE.Mesh(new THREE.BoxGeometry(item.w, 0.75, item.d), cMat); sf.position.y = 0.375; addEdges(sf); grp.add(sf);
+        }
+        furnitureGroup.add(grp);
+      });
+    }
+
+    function buildChair3D(chMat, sMat) {
+      const cg = new THREE.Group();
+      const st = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.44, 0.42), chMat); st.position.y = 0.22; st.castShadow = true; addEdges(st, 0x475569, 0.25); cg.add(st);
+      const bk = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.52, 0.07), chMat); bk.position.set(0, 0.68, -0.175); bk.castShadow = true; addEdges(bk, 0x475569, 0.25); cg.add(bk);
+      const sh = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.11, 0.09), sMat); sh.position.set(0, 0.66, -0.175); cg.add(sh);
+      return cg;
+    }
+
+    function setCameraPreset(p) {
+      const D = state.roomD, W = state.roomW, H = state.roomH;
+      if (p === 'convention_hall') { camera.position.set(W * 0.35, Math.min(9.5, H * 1.05), D * 0.44); controls.target.set(0, 0.8, -D * 0.15); }
+      else if (p === 'balcony') { camera.position.set(0, Math.min(12.5, H * 1.25), D / 2 - 1.0); controls.target.set(0, 0.8, -D * 0.15); }
+      else if (p === 'rhodium_pillar') { camera.position.set(-W * 0.28, 3.4, D * 0.36); controls.target.set(W * 0.06, 1.2, -D * 0.22); }
+      else if (p === 'stage') { camera.position.set(0, 3.8, -D / 2 + 2.5); controls.target.set(0, 0.8, D * 0.15); }
+      else if (p === 'top') { camera.position.set(0, Math.max(W, D) * 1.2, 0.1); controls.target.set(0, 0, 0); }
+      controls.update();
+    }
+
+    function animate3D() { requestAnimationFrame(animate3D); if (controls) controls.update(); if (renderer && scene && camera) renderer.render(scene, camera); }
+    function resize3D() {
+      const c = document.getElementById('container3d');
+      if (!renderer || c.clientWidth === 0) return;
+      camera.aspect = c.clientWidth / c.clientHeight; camera.updateProjectionMatrix(); renderer.setSize(c.clientWidth, c.clientHeight);
+    }
+
+    function setViewMode(mode) {
+      state.viewMode = mode;
+      document.getElementById('btnMode2D').classList.toggle('active', mode === '2d');
+      document.getElementById('btnModeSplit').classList.toggle('active', mode === 'split');
+      document.getElementById('btnMode3D').classList.toggle('active', mode === '3d');
+      document.getElementById('pane2D').classList.toggle('hidden', mode === '3d');
+      document.getElementById('pane3D').classList.toggle('hidden', mode === '2d');
+      setTimeout(() => { resize2DCanvas(); resize3D(); }, 30);
+    }
+
+    function toggleMobileDrawer(side) {
+      const l = document.getElementById('sidebarLeft'), r = document.getElementById('sidebarRight');
+      l.classList.toggle('open', side === 'left' && !l.classList.contains('open'));
+      r.classList.toggle('open', side === 'right' && !r.classList.contains('open'));
+      document.getElementById('mBtnLeft').classList.toggle('atab', l.classList.contains('open'));
+      document.getElementById('mBtnRight').classList.toggle('atab', r.classList.contains('open'));
+      document.getElementById('mBtnCanvas').classList.toggle('atab', !l.classList.contains('open') && !r.classList.contains('open'));
+    }
+
+    function addFurniture(catKey, customProps = {}) {
+      const spec = FURNITURE_CATALOG[catKey];
+      if (!spec) return;
+      const item = {
+        id: 'it_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5),
+        catKey, label: spec.label, shape: spec.shape, w: spec.w, d: spec.d,
+        z: spec.isLighting ? Math.max(3.5, state.roomH - 1.2) : (spec.z || 0),
+        seats: spec.seats || 0, isTable: !!spec.isTable, isLighting: !!spec.isLighting, isBand: !!spec.isBand,
+        tilt: spec.tilt || 20, lightColor: spec.lightColor || 'amber', x: 0, y: 0, rot: 0, cloth: '', chair: '', ...customProps
+      };
+      state.items.push(item); selectItem(item.id); refreshAll();
+    }
+
+    function selectItem(id) { state.selectedId = id; syncSelectionPanel(); draw2D(); }
+    function syncSelectionPanel() {
+      const it = state.items.find(x => x.id === state.selectedId);
+      document.getElementById('noSelectionMsg').classList.toggle('hidden', !!it);
+      document.getElementById('selectionControls').classList.toggle('hidden', !it);
+      if (!it) return;
+      document.getElementById('selTitle').textContent = it.label;
+      document.getElementById('selX').value = it.x; document.getElementById('selY').value = it.y;
+      document.getElementById('selZ').value = it.z || 0; document.getElementById('selRot').value = it.rot || 0;
+      document.getElementById('selSeats').value = it.seats || 0;
+      const isLgt = (it.shape === 'par' || it.shape === 'beam');
+      document.getElementById('seatInputWrap').classList.toggle('hidden', it.isLighting || it.isBand);
+      document.getElementById('tiltInputWrap').classList.toggle('hidden', !isLgt);
+      document.getElementById('lightColorWrap').classList.toggle('hidden', !isLgt);
+      document.getElementById('linenOverrideWrap').classList.toggle('hidden', it.isLighting || it.isBand || it.shape === 'pillar' || it.shape === 'stage');
+      if (isLgt) { document.getElementById('selTilt').value = it.tilt || 20; document.getElementById('selLightColor').value = it.lightColor || 'amber'; }
+      else { document.getElementById('selClothOverride').value = it.cloth || ''; document.getElementById('selChairOverride').value = it.chair || ''; }
+    }
+
+    function updateSelectedProp(p, v) { const it = state.items.find(x => x.id === state.selectedId); if (it) { it[p] = v; refreshAll(); } }
+    function rotateSelected(d) { const it = state.items.find(x => x.id === state.selectedId); if (it) { it.rot = ((it.rot || 0) + d) % 360; syncSelectionPanel(); refreshAll(); } }
+    function duplicateSelected() {
+      const it = state.items.find(x => x.id === state.selectedId);
+      if (!it) return;
+      const cp = { ...it, id: 'it_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5), x: Math.min(state.roomW / 2 - 0.8, it.x + 2.0) };
+      state.items.push(cp); selectItem(cp.id); refreshAll();
+    }
+    function deleteSelected() { if (state.selectedId) { state.items = state.items.filter(x => x.id !== state.selectedId); selectItem(null); refreshAll(); } }
+
+    function applySmartArray() {
+      const base = state.items.find(x => x.id === state.selectedId);
+      if (!base) return;
+      const rows = parseInt(document.getElementById('arrRows').value) || 1, cols = parseInt(document.getElementById('arrCols').value) || 1;
+      const gx = parseFloat(document.getElementById('arrGapX').value) || 2.5, gy = parseFloat(document.getElementById('arrGapY').value) || 3.2;
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          if (r === 0 && c === 0) continue;
+          const nx = base.x + c * gx, ny = base.y + r * gy;
+          if (Math.abs(nx) <= state.roomW / 2 - 0.4 && Math.abs(ny) <= state.roomD / 2 - 0.4) {
+            state.items.push({ ...base, id: 'it_' + Date.now() + '_' + r + '_' + c + '_' + Math.random().toString(36).substr(2, 4), x: Math.round(nx * 10) / 10, y: Math.round(ny * 10) / 10 });
+          }
+        }
+      }
+      refreshAll();
+    }
+
+    function setGlobalCloth(k) { state.globalCloth = k; document.querySelectorAll('#clothSwatches .swbtn').forEach(b => b.classList.toggle('active', b.dataset.color === k)); refreshAll(); }
+    function setGlobalChair(k) { state.globalChair = k; document.querySelectorAll('#chairSwatches .swbtn').forEach(b => b.classList.toggle('active', b.dataset.color === k)); refreshAll(); }
+    function updateCenterpiece(v) { state.centerpiece = v; rebuild3DFurniture(); }
+    function syncAmenities() {
+      state.amenities = {
+        plates: document.getElementById('amPlates').checked, cutlery: document.getElementById('amCutlery').checked,
+        goblet: document.getElementById('amGoblet').checked, napkin: document.getElementById('amNapkin').checked,
+        notePad: document.getElementById('amNotePad').checked, glass: document.getElementById('amGlass').checked, water: document.getElementById('amWater').checked
+      };
+      updateStats(); rebuild3DFurniture();
+    }
+    function clearFurnitureKeepPillars() { state.items = state.items.filter(x => x.shape === 'pillar'); selectItem(null); refreshAll(); }
+
+    function updateStats() {
+      let tb = 0, pax = 0, lg = 0;
+      state.items.forEach(it => { if (it.isTable) tb++; if (it.shape === 'par' || it.shape === 'beam') lg++; pax += (it.seats || 0); });
+      document.getElementById('statTables').textContent = tb;
+      document.getElementById('statPax').textContent = pax;
+      document.getElementById('statLights').textContent = lg;
+      document.getElementById('paxBadge2D').textContent = `${pax} PAX`;
+      const am = state.amenities;
+      document.getElementById('amenitySummary').innerHTML = `Note Pad & Pencil: <b>${am.notePad ? pax : 0}</b> • Gelas: <b>${am.glass ? pax : 0}</b> • Mineral Water: <b>${am.water ? pax : 0}</b>`;
+    }
+    function refreshAll() { updateStats(); draw2D(); rebuild3DFurniture(); }
+
+    function loadLayoutPreset(name) {
+      state.items = []; selectItem(null);
+      if (name === 'conv_gala_ivory') {
+        selectVenue('conv_123'); setGlobalCloth('ivory'); setGlobalChair('auto');
+        state.centerpiece = 'floral_gold'; document.getElementById('centerpieceSelect').value = 'floral_gold';
+        document.getElementById('ledTextInput').value = 'PLATINUM CONVENTION HALL'; updateLEDTexture();
+        addFurniture('stage_rect', { x: 0, y: -8.8, w: 18, d: 3.2 });
+        addFurniture('drum_set', { x: -4.2, y: -8.8, z: 0.65 });
+        addFurniture('keyboard', { x: 3.8, y: -8.6, z: 0.65 });
+        addFurniture('guitar_el', { x: -2.0, y: -8.4, z: 0.65 });
+        addFurniture('bass_el', { x: 2.0, y: -8.4, z: 0.65 });
+        addFurniture('mic_stand', { x: 0, y: -8.2, z: 0.65 });
+        addFurniture('speaker_mon', { x: -6.8, y: -7.5, z: 0.65, rot: 25 });
+        addFurniture('speaker_mon', { x: 6.8, y: -7.5, z: 0.65, rot: -25 });
+        addFurniture('truss_12', { x: 0, y: -7.5, z: 7.2, w: 18 });
+        [-7, -4.5, -2, 2, 4.5, 7].forEach((lx, idx) => addFurniture(idx % 2 === 0 ? 'par_led' : 'moving_beam', { x: lx, y: -7.5, z: 6.9, tilt: 18, lightColor: idx % 2 === 0 ? 'amber' : 'purple' }));
+        [-4.0, -0.2, 3.6, 7.4].forEach(y => [-13.5, -9.5, -5.5, 5.5, 9.5, 13.5].forEach(x => addFurniture('round180_10', { x, y })));
+        setCameraPreset('convention_hall');
+      } else if (name === 'rhodium_banquet') {
+        selectVenue('rhodium_full'); setGlobalCloth('red'); setGlobalChair('black');
+        state.centerpiece = 'green_botanical'; document.getElementById('centerpieceSelect').value = 'green_botanical';
+        document.getElementById('ledTextInput').value = 'RHODIUM MEETING ROOM'; updateLEDTexture();
+        [[-4.2, -1.5], [4.2, -1.5], [-4.2, 4.5], [4.2, 4.5]].forEach(([x, y]) => addFurniture('pillar', { x, y }));
+        addFurniture('stage_rect', { x: 0, y: -6.5, w: 14, d: 2.2 });
+        addFurniture('podium', { x: -6.2, y: -5.8 });
+        [-3.2, 1.2, 5.6].forEach(y => [-8.8, -5.8, -1.8, 1.8, 5.8, 8.8].forEach(x => addFurniture('round180_8', { x, y })));
+        setCameraPreset('rhodium_pillar');
+      }
+      refreshAll();
+    }
+
+    function exportJSON() {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }));
+      a.download = `layout_${state.venueKey}_${Date.now()}.json`; a.click();
+    }
+    function importJSON(e) {
+      const f = e.target.files[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = ev => { try { state = { ...state, ...JSON.parse(ev.target.result) }; selectVenue(state.venueKey); refreshAll(); } catch { alert('JSON tidak valid'); } };
+      r.readAsText(f);
+    }
+    function export3DSnapshot() {
+      renderer.render(scene, camera);
+      const a = document.createElement('a'); a.href = renderer.domElement.toDataURL('image/png');
+      a.download = `3D_Render_${state.venueKey}_${Date.now()}.png`; a.click();
+    }
+
+    window.addEventListener('resize', () => { resize2DCanvas(); resize3D(); });
+    window.addEventListener('DOMContentLoaded', () => { init3D(); filterVenueCategory('convention'); loadLayoutPreset('conv_gala_ivory'); setViewMode('split'); });
+  </script>
+</body>
+</html>
